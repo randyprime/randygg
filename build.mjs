@@ -13,7 +13,7 @@
 //                                   tools/encode.sh; its link preview is NAME.cover.jpg beside it, by tools/cover.mjs)
 //                                   A body under the front matter is his words (see markdown below for what it can hold):
 //                                   an art post's writeup, or else a page at /posts/NAME/ with its link the official post,
-//                                   linked at its foot. game and buy (its store page) put "Buy GAME on Steam" up top.
+//                                   linked at its foot unless already in the body. game and buy (its store page) put "Buy GAME on Steam" up top.
 //                                   An art post may carry painted (its painting time as PS Timelapse counted it, like 9h 31m)
 //                                   and parent (the slug of the post it follows on from, pinned at its foot).
 // content/media/                    the posts' media, copied to site/assets/media/ (waveforms stay: they're baked in)
@@ -298,15 +298,16 @@ function markdown(p) {
   return html;
 }
 
-// A post's own page: its title in the sky, its game to buy sitting on the horizon, then his words on the land, and at
-// their foot the official post.
+// A post's own page: its title in the sky, its game to buy sitting on the horizon, then his words on the land.
 const site = url => /steampowered|steamcommunity/.test(url) ? ['steam', 'Steam'] : /youtube\.com|youtu\.be/.test(url) ? ['youtube', 'YouTube'] : null;
 const buy = (game, href, cls = 'buy') => {
   const store = site(href);
   return `<a class="${cls}" href="${attr(href)}">${store ? icon(store[0]) : ''}Buy ${esc(game)}${store ? ` on ${store[1]}` : ''}${ARROW}</a>`;
 };
 function postPage(p) {
-  const where = site(p.link);
+  const where = site(p.link), body = markdown(p);
+  const official = body.includes(`href="${attr(p.link)}"`) ? '' :
+    `\n  <a class="official" href="${attr(p.link)}">Read the official post${where ? ` on ${where[1]}` : ''}${ARROW}</a>`;
   return `${head({ title: `${p.title} – randy`, url: p.page, image: p.src, alt: p.title, type: 'article' })}
 <body>
 <header class="read-sky">
@@ -317,9 +318,8 @@ function postPage(p) {
 <main class="read">
   ${p.buy ? buy(p.game, p.buy) : '<span class="buy-none"></span>'}
   <article class="post">
-${markdown(p)}
-  </article>
-  <a class="official" href="${attr(p.link)}">Read the official post${where ? ` on ${where[1]}` : ''}${ARROW}</a>
+${body}
+  </article>${official}
 </main>
 <footer class="foot"><a href="/">randy.gg</a><a href="mailto:contact@randy.gg">contact@randy.gg</a></footer>
 </body>
